@@ -1,5 +1,8 @@
 import { jwtVerify } from "jose";
 
+// 登录保护总开关：false = 全站免登录；改回 true 可恢复登录保护
+const AUTH_ENABLED = false;
+
 const PUBLIC_PATHS = new Set([
   "/login.html",
   "/send-code",
@@ -40,6 +43,10 @@ async function isAuthed(request, env) {
 export async function onRequest(context) {
   const { request, env, next } = context;
   const url = new URL(request.url);
+
+  if (!AUTH_ENABLED) {
+    return next();
+  }
 
   if (PUBLIC_PATHS.has(url.pathname)) {
     return next();
