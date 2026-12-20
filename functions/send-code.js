@@ -43,7 +43,7 @@ export async function onRequestPost({ request, env }) {
     body: JSON.stringify({
       from: env.EMAIL_FROM,
       to: [email],
-      subject: "XunClaw 注册验证码",
+      subject: "XunClaw",
       html: `<p>你的验证码：<b>${code}</b></p><p>5 分钟内有效。</p>`
     })
   });
