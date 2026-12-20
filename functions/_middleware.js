@@ -5,8 +5,15 @@ const PUBLIC_PATHS = new Set([
   "/send-code",
   "/register",
   "/login",
-  "/logout"
+  "/logout",
+  // 版本检查与公告页：客户端程序与未登录用户需要访问
+  "/ver",
+  "/ver.html",
+  "/notice.html"
 ]);
+
+// 客户端安装包 / 更新程序下载，均为公开资源
+const PUBLIC_PREFIXES = ["/XunClaw/"];
 
 function getSecret(env) {
   return new TextEncoder().encode(env.JWT_SECRET);
@@ -35,6 +42,10 @@ export async function onRequest(context) {
   const url = new URL(request.url);
 
   if (PUBLIC_PATHS.has(url.pathname)) {
+    return next();
+  }
+
+  if (PUBLIC_PREFIXES.some((prefix) => url.pathname.startsWith(prefix))) {
     return next();
   }
 
