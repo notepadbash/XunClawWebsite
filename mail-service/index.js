@@ -5,8 +5,7 @@
  *
  * 本地运行：
  *   npm install
- *   DEV_MODE=true node index.js        # 开发模式：不真实发信，验证码打印在控制台
- *   node index.js                      # 正常模式：需要配置 SMTP 环境变量
+ *   node index.js        # 需配置 SMTP 环境变量
  *
  * 环境变量：
  *   SMTP_HOST    SMTP 服务器，默认 smtp.qq.com（163 用 smtp.163.com）
@@ -16,7 +15,6 @@
  *   SENDER_NAME  发件人显示名，默认 XunClaw
  *   MAIL_TOKEN   鉴权令牌，必须与 Cloudflare 端的 MAIL_TOKEN 一致
  *   PORT         本地监听端口，默认 3000（腾讯云函数会忽略此值）
- *   DEV_MODE     true 时不真实发信
  */
 
 const http = require("http");
@@ -29,7 +27,6 @@ const SMTP_PASS = process.env.SMTP_PASS || "";
 const SENDER_NAME = process.env.SENDER_NAME || "XunClaw";
 const MAIL_TOKEN = process.env.MAIL_TOKEN || "";
 const PORT = Number(process.env.PORT || 3000);
-const DEV_MODE = process.env.DEV_MODE === "true";
 
 const transporter = nodemailer.createTransport({
   host: SMTP_HOST,
@@ -96,6 +93,10 @@ async function handleSend(req, res) {
     return json(res, { ok: false, error: "验证码格式不正确" }, 400);
   }
 
+  if (!SMTP_USER || !SMTP_PASS) {
+    return json(res, { ok: false, error: "发信服务未配置 SMTP 账号" }, 500);
+  }
+
   const subject = `${SENDER_NAME} 验证码 ${code}`;
   const text = `你的验证码是：${code}\n5 分钟内有效。如非本人操作，请忽略此邮件。`;
   const html = `
@@ -109,15 +110,6 @@ async function handleSend(req, res) {
       <p style="margin:0;color:#aaa;font-size:12px">${SENDER_NAME} 验证服务</p>
     </div>
   `;
-
-  if (DEV_MODE) {
-    console.log(`[开发模式] 收件人=${email} 验证码=${code}（未真实发信）`);
-    return json(res, { ok: true, devMode: true });
-  }
-
-  if (!SMTP_USER || !SMTP_PASS) {
-    return json(res, { ok: false, error: "发信服务未配置 SMTP 账号" }, 500);
-  }
 
   try {
     await transporter.sendMail({
@@ -142,7 +134,6 @@ const server = http.createServer(async (req, res) => {
     return json(res, {
       ok: true,
       smtpConfigured: Boolean(SMTP_USER && SMTP_PASS),
-      devMode: DEV_MODE,
       smtpHost: SMTP_HOST,
     });
   }
@@ -157,5 +148,5 @@ const server = http.createServer(async (req, res) => {
 // 腾讯云函数 SCF 要求监听 0.0.0.0；本地运行同样适用
 server.listen(PORT, "0.0.0.0", () => {
   console.log(`发信服务已启动，监听 0.0.0.0:${PORT}`);
-  console.log(`模式：${DEV_MODE ? "开发模式（不真实发信）" : "正常模式"}；SMTP：${SMTP_HOST}:${SMTP_PORT}`);
+  console.log(`SMTP：${SMTP_HOST}:${SMTP_PORT}`);
 });
