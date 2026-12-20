@@ -26,33 +26,43 @@ export async function onRequestPost({ request, env }) {
     return json({ ok: false, error: "发送太频繁，请 60 秒后再试" }, 429);
   }
 
-  // 调用独立发信服务（腾讯云函数 / 自建 Node 服务器），由它通过 QQ/163 SMTP 发送
-  // 验证码由本函数生成，register.js 的校验逻辑无需改动
-  const apiUrl = String(env.MAIL_API_URL || "").replace(/\/$/, "");
-  if (!apiUrl) {
-    return json({ ok: false, error: "发信服务未配置" }, 500);
+  // Mailjet Send API v3.1 —— 直接在 Pages Functions 中调用，无需独立发信服务
+  const apiKey = String(env.MAILJET_API_KEY || "").trim();
+  const apiSecret = String(env.MAILJET_API_SECRET || "").trim();
+  const sender = String(env.MAILJET_SENDER_EMAIL || "").trim();
+  if (!apiKey || !apiSecret || !sender) {
+    return json({ ok: false, error: "邮件服务未配置" }, 500);
   }
 
   const code = randomCode();
 
   let res;
   try {
-    res = await fetch(`${apiUrl}/send`, {
+    res = await fetch("https://api.mailjet.com/v3.1/send", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "X-Mail-Token": env.MAIL_TOKEN || ""
+        Authorization: `Basic ${btoa(`${apiKey}:${apiSecret}`)}`
       },
-      body: JSON.stringify({ email, code })
+      body: JSON.stringify({
+        Messages: [{
+          From: { Email: sender, Name: "XunClaw" },
+          To: [{ Email: email }],
+          Subject: "XunClaw 验证码",
+          TextPart: `你的验证码：${code}\n5 分钟内有效。如非本人操作请忽略。`,
+          HTMLPart: `<p>你的验证码：<b style="font-size:22px">${code}</b></p><p>5 分钟内有效。如非本人操作请忽略此邮件。</p>`
+        }]
+      })
     });
   } catch {
-    return json({ ok: false, error: "发信服务连接失败" }, 502);
+    return json({ ok: false, error: "邮件服务连接失败" }, 502);
   }
 
   const result = await res.json().catch(() => ({}));
-  if (!res.ok || !result.ok) {
+  const message = result.Messages?.[0] || {};
+  if (!res.ok || message.Status !== "success") {
     // 发信失败不写 D1，避免占用 60 秒限流名额，用户可立即重试
-    return json({ ok: false, error: "邮件发送失败", detail: result.error || "" }, 502);
+    return json({ ok: false, error: "邮件发送失败", detail: message.ErrorMessage || "" }, 502);
   }
 
   // 发信成功后才落库，供 register.js 校验
