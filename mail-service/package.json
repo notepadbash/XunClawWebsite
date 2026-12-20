@@ -1,0 +1,14 @@
+{
+  "name": "xunclaw-mail-service",
+  "version": "1.0.0",
+  "private": true,
+  "description": "XunClaw 独立发信服务：QQ/163 SMTP 发送验证码",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "dev": "DEV_MODE=true node index.js"
+  },
+  "dependencies": {
+    "nodemailer": "^10.6.8"
+  }
+}
