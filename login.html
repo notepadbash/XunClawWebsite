@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>XunClaw 登录</title>
+<style>
+body{font-family:system-ui;background:#0b1220;color:#e5e7eb;max-width:420px;margin:60px auto;padding:20px}
+input{width:100%;padding:10px;margin:6px 0 12px;box-sizing:border-box;border-radius:8px;border:1px solid #334155;background:#111827;color:#fff}
+button{padding:10px 16px;border:0;border-radius:8px;background:#2563eb;color:#fff;cursor:pointer;margin-right:8px}
+#msg{margin:12px 0;color:#fca5a5}
+</style>
+</head>
+<body>
+<h2>XunClaw</h2>
+<div id="msg"></div>
+
+<h3>登录</h3>
+<input id="l-email" placeholder="邮箱">
+<input id="l-pass" type="password" placeholder="密码">
+<label><input type="checkbox" id="remember"> 记住我（30 天）</label>
+<button onclick="login()">登录</button>
+
+<h3>注册</h3>
+<input id="r-user" placeholder="用户名">
+<input id="r-email" placeholder="邮箱">
+<input id="r-code" placeholder="邮箱验证码">
+<button onclick="sendCode()">发送验证码</button>
+<input id="r-pass" type="password" placeholder="设置密码（至少 8 位）">
+<button onclick="register()">注册</button>
+
+<script>
+const msg = (t) => document.getElementById("msg").textContent = t;
+
+async function post(url, data) {
+  const r = await fetch(url, {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify(data)
+  });
+  return r.json();
+}
+
+async function sendCode() {
+  const email = document.getElementById("r-email").value;
+  const d = await post("/send-code", { email });
+  msg(d.ok ? "验证码已发送" : d.error);
+}
+
+async function register() {
+  const d = await post("/register", {
+    username: document.getElementById("r-user").value,
+    email: document.getElementById("r-email").value,
+    code: document.getElementById("r-code").value,
+    password: document.getElementById("r-pass").value
+  });
+  msg(d.ok ? "注册成功，请登录" : d.error);
+}
+
+async function login() {
+  const d = await post("/login", {
+    email: document.getElementById("l-email").value,
+    password: document.getElementById("l-pass").value,
+    remember: document.getElementById("remember").checked
+  });
+  if (d.ok) location.href = "/";
+  else msg(d.error);
+}
+</script>
+</body>
+</html>
