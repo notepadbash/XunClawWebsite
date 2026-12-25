@@ -165,9 +165,10 @@ export async function onRequestPost(context) {
   if (!body || typeof body !== "object" || Array.isArray(body)) {
     return error("请求体必须是 JSON 对象。", 400, "INVALID_BODY");
   }
-  if (body.stream === true) {
-    return error("此接口只返回 JSON；请使用 stream: false。", 400, "STREAM_NOT_SUPPORTED");
+  if (body.stream !== undefined && typeof body.stream !== "boolean") {
+    return error("stream 必须是布尔值。", 400, "INVALID_STREAM");
   }
+  const stream = body.stream === true;
   if (!validateMessages(body.messages)) {
     return error("messages 无效：应为 1 到 64 条消息。", 400, "INVALID_MESSAGES");
   }
@@ -191,7 +192,7 @@ export async function onRequestPost(context) {
   const upstreamBody = {
     model,
     messages: body.messages,
-    stream: false
+    stream
   };
   if (body.tools !== undefined) upstreamBody.tools = body.tools;
   if (body.tool_choice !== undefined) upstreamBody.tool_choice = body.tool_choice;
@@ -202,7 +203,7 @@ export async function onRequestPost(context) {
   if (body.response_format !== undefined) upstreamBody.response_format = body.response_format;
 
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), UPSTREAM_TIMEOUT_MS);
+  let timer = setTimeout(() => controller.abort(), UPSTREAM_TIMEOUT_MS);
 
   try {
     const upstream = await fetch(upstreamUrl.toString(), {
@@ -210,11 +211,62 @@ export async function onRequestPost(context) {
       headers: {
         "Content-Type": "application/json",
         "Authorization": `Bearer ${apiKey}`,
-        "Accept": "application/json"
+        "Accept": stream ? "text/event-stream" : "application/json"
       },
       body: JSON.stringify(upstreamBody),
       signal: controller.signal
     });
+
+    if (stream) {
+      const upstreamType = (upstream.headers.get("Content-Type") || "").toLowerCase();
+      if (!upstream.ok || !upstream.body || !upstreamType.includes("text/event-stream")) {
+        const responseText = await upstream.text().catch(() => "");
+        let data = null;
+        try { data = JSON.parse(responseText); } catch { /* keep null */ }
+        const message = data && data.error && data.error.message
+          ? String(data.error.message)
+          : "模型服务未返回有效的 SSE 流。";
+        return error(message, upstream.ok ? 502 : upstream.status,
+          upstream.ok ? "INVALID_UPSTREAM_STREAM" : "UPSTREAM_ERROR");
+      }
+
+      const reader = upstream.body.getReader();
+      const encoder = new TextEncoder();
+      const streamTimer = timer;
+      timer = null; // 流的生命周期延续到读取结束，由流自身管理超时。
+      const bodyStream = new ReadableStream({
+        async pull(controller) {
+          try {
+            const { value, done } = await reader.read();
+            if (done) {
+              clearTimeout(streamTimer);
+              controller.close();
+              return;
+            }
+            controller.enqueue(value instanceof Uint8Array ? value : encoder.encode(String(value)));
+          } catch (err) {
+            clearTimeout(streamTimer);
+            controller.error(err);
+          }
+        },
+        async cancel() {
+          clearTimeout(streamTimer);
+          try { await reader.cancel(); } catch { /* ignore */ }
+        }
+      });
+
+      return new Response(bodyStream, {
+        status: 200,
+        headers: {
+          ...corsHeaders(request, env),
+          "Content-Type": "text/event-stream; charset=utf-8",
+          "Cache-Control": "no-cache, no-transform",
+          "Connection": "keep-alive",
+          "X-Accel-Buffering": "no",
+          "X-Content-Type-Options": "nosniff"
+        }
+      });
+    }
 
     const responseText = await upstream.text();
     let data;
@@ -231,14 +283,14 @@ export async function onRequestPost(context) {
       return error(message, upstream.status, "UPSTREAM_ERROR");
     }
 
-    return json(data, 200);
+    return json(data, 200, corsHeaders(request, env));
   } catch (err) {
     if (err && err.name === "AbortError") {
       return error("模型服务响应超时。", 504, "UPSTREAM_TIMEOUT");
     }
     return error("无法连接模型服务。", 502, "UPSTREAM_UNREACHABLE");
   } finally {
-    clearTimeout(timer);
+    if (timer) clearTimeout(timer);
   }
 }
 
