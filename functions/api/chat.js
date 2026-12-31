@@ -1,5 +1,5 @@
 const DEFAULT_UPSTREAM = "https://ai.mxaomg.com/v1/chat/completions";
-const DEFAULT_MODEL = "qwen/qwen3.5-4b";
+const DEFAULT_MODEL = "qwen4-35b-a3b";
 const MAX_BODY_BYTES = 8 * 1024 * 1024;
 const MAX_MESSAGES = 64;
 const UPSTREAM_TIMEOUT_MS = 120000;
@@ -7,40 +7,14 @@ const UPSTREAM_TIMEOUT_MS = 120000;
 // 与 ai.mxaomg.com 当前 OpenAI 兼容 Chat / Vision 目录保持一致。
 // 如需增加模型，直接修改此列表；也可用环境变量 ALLOWED_MODELS 覆盖。
 const BUILTIN_MODELS = [
-  "bigcode/starcoder2-15b",
-  "deepseek-ai/deepseek-ocr",
-  "deepseek-ai/deepseek-r1-0528-qwen3-8b",
-  "deepseek-ai/deepseek-r1-distill-qwen-14b",
-  "google/gemma-3-12b-it",
-  "google/gemma-3-4b-it",
-  "google/paligemma",
-  "internlm/internlm3-8b-instruct",
-  "lingshu-medical-mllm/lingshu-32b",
-  "minimaxai/minimax-m3.1-flash",
-  "mistralai/mistral-large-4-1t-a52b",
-  "moonshotai/kimi-k3.1-pro",
-  "nvidia/llama-3.1-nemotron-safety-guard-8b-v3",
-  "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
-  "nvidia/nemotron-3-ultra-550b-a55b",
-  "nvidia/nemotron-3.5-bolt-e4b",
-  "nvidia/nemotron-3.5-lightning-30b-a3b",
-  "nvidia/nemotron-3.5-super-vl-120b-a12b",
-  "paddlepaddle/paddleocr-vl-1.5",
-  "perplexity-ai/pplx-decider-v1.3",
-  "poolside/laguna-xs-2.1",
-  "qwen/qwen2.5-7b-instruct",
-  "qwen/qwen3-0.6b",
-  "qwen/qwen3-8b-1",
-  "qwen/qwen3-8b-2",
-  "qwen/qwen3.5-4b",
-  "qwen/qwen4-35b-a3b",
-  "stepfun-ai/step-5-preview",
-  "tencent/hunyuan-mt-7b",
-  "thinkingmachines/inkling-2-mini",
-  "thinkingmachines/inkling-2-small",
-  "thudm/glm-4-9b-0414",
-  "thudm/glm-z1-9b-0414",
-  "z-ai/glm-5.3-flash"
+  "nemotron-3-nano-omni-30b-a3b-reasoning",
+  "nemotron-3.5-lightning-30b-a3b",
+  "nemotron-3.5-super-vl-120b-a12b",
+  "laguna-xs-2.1",
+  "qwen4-35b-a3b",
+  "agnes-2.5-flash",
+  "agnes-3.0-flash",
+  "glm-5.3-flash-Free"
 ];
 
 function allowedModels(env) {
