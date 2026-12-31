@@ -1,5 +1,5 @@
 const DEFAULT_UPSTREAM = "https://ai.mxaomg.com/v1/chat/completions";
-const DEFAULT_MODEL = "qwen4-35b-a3b";
+const DEFAULT_MODEL = "agnes-3.0-flash";
 const MAX_BODY_BYTES = 8 * 1024 * 1024;
 const MAX_MESSAGES = 64;
 const UPSTREAM_TIMEOUT_MS = 120000;
