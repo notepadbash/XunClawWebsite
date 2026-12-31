@@ -1,10 +1,10 @@
-const DEFAULT_UPSTREAM = "https://api.ltzy.top/v1/chat/completions";
+const DEFAULT_UPSTREAM = "https://ai.mxaomg.com/v1/chat/completions";
 const DEFAULT_MODEL = "qwen/qwen3.5-4b";
 const MAX_BODY_BYTES = 8 * 1024 * 1024;
 const MAX_MESSAGES = 64;
 const UPSTREAM_TIMEOUT_MS = 120000;
 
-// 与 LTZY 当前免费 Chat / Vision 目录保持一致。
+// 与 ai.mxaomg.com 当前 OpenAI 兼容 Chat / Vision 目录保持一致。
 // 如需增加模型，直接修改此列表；也可用环境变量 ALLOWED_MODELS 覆盖。
 const BUILTIN_MODELS = [
   "bigcode/starcoder2-15b",
